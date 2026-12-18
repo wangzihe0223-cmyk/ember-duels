@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember Duels — a tiny card battler</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:radial-gradient(1000px 600px at 50% -10%,#5b2a6e,#17102a 60%);color:#f7ead2;min-height:100vh}
+button{font:inherit;cursor:pointer}
+#title{max-width:760px;margin:8vh auto;text-align:center;padding:40px;background:rgba(20,12,40,.75);border:2px solid #e8b34b;border-radius:20px;box-shadow:0 20px 60px #000}
+h1{font-size:64px;margin:0;color:#ffcf6e;text-shadow:0 4px #7a2d12}.sub{font-size:20px;line-height:1.5}
+.big{background:linear-gradient(#ffb347,#e05b2b);border:0;border-radius:12px;padding:16px 34px;font-size:24px;font-weight:bold;color:#2a1200}
+#game{display:none;max-width:1100px;margin:auto;padding:18px}
+.bar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel{background:rgba(20,12,40,.78);border:1px solid #8a6db8;border-radius:16px;padding:16px;margin:12px 0}
+.hp{height:22px;background:#3a1530;border-radius:11px;overflow:hidden}.hp i{display:block;height:100%;background:linear-gradient(90deg,#ff5a4e,#ffb347);transition:width .4s}
+#hand{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;min-height:210px}
+.card{width:165px;height:215px;border-radius:16px;border:3px solid #e8b34b;background:linear-gradient(160deg,#fff3d6,#f2c879);color:#331a08;padding:14px;text-align:left;box-shadow:0 10px 24px #0008;transition:transform .15s}
+.card:hover,.card:focus{transform:translateY(-12px) rotate(-1deg);outline:3px solid #fff}
+.card:disabled{opacity:.45;transform:none;cursor:not-allowed}
+.cost{display:inline-block;background:#5b2a6e;color:#fff;border-radius:50%;width:34px;height:34px;line-height:34px;text-align:center;font-weight:bold}
+.art{font-size:52px;text-align:center;margin:8px}.name{font-weight:bold;font-size:19px}.txt{font-size:15px;line-height:1.35}
+#log{min-height:54px;font-size:18px}.pill{background:#2c1b52;padding:8px 14px;border-radius:999px;border:1px solid #8a6db8}
+#end{float:right;background:linear-gradient(#7ee0a3,#2f9e63);border:0;border-radius:12px;padding:14px 24px;font-weight:bold;font-size:19px}
+kbd{background:#000;border:1px solid #aaa;border-bottom-width:3px;padding:1px 7px;border-radius:5px}
+</style></head><body>
+<section id="title"><div style="font-size:72px">🃏🔥</div><h1>EMBER DUELS</h1>
+<p class="sub">A complete original card battler in one file.<br>Outplay the Ember Warden: spend energy, chain attacks, guard at the right moment, and reduce the boss to 0 HP before it burns you down.</p>
+<p>Mouse: click a card &nbsp;•&nbsp; Keyboard: <kbd>1</kbd>–<kbd>7</kbd> play card, <kbd>Space</kbd> end turn, <kbd>R</kbd> restart</p>
+<button class="big" id="start">▶ Start Duel</button></section>
+
+<main id="game">
+<div class="bar"><span class="pill" id="turn"></span><span class="pill" id="energy"></span><span class="pill" id="deck"></span><span class="pill" id="block"></span></div>
+<section class="panel"><h2>🔥 Ember Warden <span id="ehptext"></span></h2><div class="hp"><i id="ehp"></i></div><p id="intent"></p><div aria-label="Opponent hand" style="display:flex;gap:8px;justify-content:center"><span style="display:inline-block;width:54px;height:76px;border:2px solid #e8b34b;border-radius:8px;background:repeating-linear-gradient(45deg,#5b2a6e 0 8px,#2c1b52 8px 16px);text-align:center;line-height:76px;font-size:24px">🔥</span><span style="display:inline-block;width:54px;height:76px;border:2px solid #e8b34b;border-radius:8px;background:repeating-linear-gradient(45deg,#5b2a6e 0 8px,#2c1b52 8px 16px);text-align:center;line-height:76px;font-size:24px">🔥</span><span style="display:inline-block;width:54px;height:76px;border:2px solid #e8b34b;border-radius:8px;background:repeating-linear-gradient(45deg,#5b2a6e 0 8px,#2c1b52 8px 16px);text-align:center;line-height:76px;font-size:24px">🔥</span><span style="display:inline-block;width:54px;height:76px;border:2px solid #e8b34b;border-radius:8px;background:repeating-linear-gradient(45deg,#5b2a6e 0 8px,#2c1b52 8px 16px);text-align:center;line-height:76px;font-size:24px">🔥</span><span style="display:inline-block;width:54px;height:76px;border:2px solid #e8b34b;border-radius:8px;background:repeating-linear-gradient(45deg,#5b2a6e 0 8px,#2c1b52 8px 16px);text-align:center;line-height:76px;font-size:24px">🔥</span></div><p style="text-align:center;margin:6px">Ember Warden hand</p></section>
+<section class="panel"><h2>🧙 You <span id="phptext"></span></h2><div class="hp"><i id="php"></i></div><div id="log" aria-live="polite"></div></section>
+<div id="hand" aria-label="Your hand"></div>
+<button id="end">End Turn ⏭ (Space)</button><button class="pill" id="restart">↻ Restart (R)</button>
+</main><section id="endscreen" style="display:none;max-width:700px;margin:10vh auto;text-align:center;padding:44px;background:rgba(20,12,40,.92);border:2px solid #e8b34b;border-radius:20px"><h1 id="endtitle"></h1><p class="sub" id="endtext"></p><button class="big" onclick="newGame()">Play Again (R)</button></section>
+<script>
+"use strict";
+const DEFS=[
+ {name:"Ember Strike",cost:1,art:"🔥",txt:"Deal 7 damage.",fn:s=>hit(s,7)},
+ {name:"Twin Sparks",cost:2,art:"✨",txt:"Deal 5 damage twice.",fn:s=>{hit(s,5);hit(s,5)}},
+ {name:"Stone Guard",cost:1,art:"🛡️",txt:"Gain 8 Block.",fn:s=>{s.block+=8;log("You raise a stone guard (+8 Block).")}},
+ {name:"Mend",cost:1,art:"💚",txt:"Heal 6 HP.",fn:s=>{s.php=Math.min(40,s.php+6);log("Warm light mends you (+6 HP).")}},
+ {name:"Wild Draw",cost:0,art:"🌀",txt:"Draw 2 cards.",fn:s=>{draw(s,2);log("You draw 2 cards.")}},
+ {name:"Meteor",cost:3,art:"☄️",txt:"Deal 16 damage.",fn:s=>hit(s,16)},
+ {name:"Focus",cost:0,art:"🔮",txt:"Gain 1 Energy.",fn:s=>{s.energy++;log("Focus: +1 Energy.")}},
+ {name:"Venom Dart",cost:1,art:"🐍",txt:"Deal 4, apply 3 Poison.",fn:s=>{hit(s,4);s.poison+=3;log("Poison stacks: "+s.poison)}}
+];
+let S;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){
+ const deck=shuffle([0,0,0,1,1,2,2,3,4,4,5,6,7,7,0,2]);
+ S={php:40,ehp:55,energy:3,block:0,poison:0,turn:1,deck,hand:[],discard:[],over:false,intent:9};
+ draw(S,5);show();log("The Warden ignites. Your move!");
+}
+function draw(s,n){for(let i=0;i<n;i++){if(!s.deck.length){s.deck=shuffle(s.discard);s.discard=[]}if(s.deck.length&&s.hand.length<7)s.hand.push(s.deck.pop())}}
+function log(m){document.getElementById('log').textContent=m}
+function hit(s,d){s.ehp=Math.max(0,s.ehp-d);log("Hit for "+d+"! Warden HP "+s.ehp)}
+function play(i){
+ if(S.over||i>=S.hand.length)return;const c=DEFS[S.hand[i]];
+ if(c.cost>S.energy){log("Not enough energy for "+c.name);return}
+ S.energy-=c.cost;S.discard.push(S.hand.splice(i,1)[0]);c.fn(S);
+ if(S.ehp<=0){S.over=true;log("🏆 Victory! The Ember Warden falls. Press R to play again.")}
+ show();
+}
+function endTurn(){
+ if(S.over)return;
+ if(S.poison){S.ehp=Math.max(0,S.ehp-S.poison);log("Poison deals "+S.poison+".")}
+ if(S.ehp<=0){S.over=true;log("🏆 Poison finishes the Warden! Press R.");show();return}
+ const dmg=Math.max(0,S.intent-S.block);S.php=Math.max(0,S.php-dmg);
+ S.block=0;S.turn++;S.energy=3;S.intent=7+Math.floor(Math.random()*8)+(S.turn>6?3:0);
+ S.discard.push(...S.hand);S.hand=[];draw(S,5);
+ if(S.php<=0){S.over=true;log("💀 You fall. Press R to retry.")}
+ else log("Warden hits for "+dmg+". Turn "+S.turn+" — your move.");
+ show();
+}
+function show(){
+ document.getElementById('title').style.display='none';document.getElementById('game').style.display='block';
+ turn.textContent="Turn "+S.turn;energy.textContent="⚡ Energy "+S.energy+"/3";
+ deck.textContent="🂠 Deck "+S.deck.length+" · Discard "+S.discard.length;
+ block.textContent="🛡️ Block "+S.block+(S.poison?" · ☠ Poison "+S.poison:"");
+ ehp.style.width=(S.ehp/55*100)+"%";php.style.width=(S.php/40*100)+"%";
+ ehptext.textContent=S.ehp+" / 55 HP";phptext.textContent=S.php+" / 40 HP";
+ intent.textContent=S.over?"":"⚔️ Intent: Warden will attack for "+S.intent+" next.";
+ hand.innerHTML=S.hand.map((id,i)=>{const c=DEFS[id];return `<button class="card" data-i="${i}" ${c.cost>S.energy||S.over?'disabled':''} aria-label="Play ${c.name}"><span class="cost">${c.cost}</span> <span class="name">${c.name}</span><div class="art">${c.art}</div><div class="txt">${c.txt}</div><div><kbd>${i+1}</kbd></div></button>`}).join('');
+ const es=document.getElementById('endscreen'); if(S.over){es.style.display='block';document.getElementById('game').style.display='none';document.getElementById('endtitle').textContent=S.ehp<=0?'🏆 VICTORY':'💀 DEFEAT';document.getElementById('endtext').textContent=S.ehp<=0?'The Ember Warden falls. You win in '+S.turn+' turns with '+S.php+' HP left.':'You fall on turn '+S.turn+'. The Warden still has '+S.ehp+' HP.'} else es.style.display='none';
+ document.querySelectorAll('.card').forEach(b=>b.onclick=()=>play(+b.dataset.i));
+}
+start.onclick=newGame;restart.onclick=newGame;end.onclick=endTurn;
+addEventListener('keydown',e=>{
+ if(e.key>='1'&&e.key<='7')play(+e.key-1);
+ else if(e.code==='Space'){e.preventDefault();if(S)endTurn();else newGame()}
+ else if(e.key.toLowerCase()==='r')newGame();
+});
+</script></body></html>
